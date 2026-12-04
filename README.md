@@ -40,7 +40,7 @@ Geplant sind:
 
 ## Lizenz
 
-Apache License 2.0
+MIT License
 
 ## Entwickler und Portfolio
 
