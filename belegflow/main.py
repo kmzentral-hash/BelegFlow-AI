@@ -28,7 +28,24 @@ from .system_api import create_system_router
 from .unified_api import create_unified_router
 from .vault import MAX_FILE_SIZE, list_documents, read_document
 
+from contextlib import asynccontextmanager
+
+from .workspace_lock import workspace_lock
+
+
+@asynccontextmanager
+async def application_lifespan(application):
+    with workspace_lock(DB_PATH):
+        application.state.workspace_ready = True
+        try:
+            yield
+        finally:
+            application.state.workspace_ready = False
+            clear_session()
+
+
 app = FastAPI(
+    lifespan=application_lifespan,
     title="BelegFlow AI",
     version="0.1.0",
     docs_url=None,
@@ -75,6 +92,12 @@ class UnlockRequest(BaseModel):
 
 @app.middleware("http")
 async def local_security(request: Request, call_next):
+
+    if not getattr(request.app.state, "workspace_ready", False):
+        return JSONResponse(
+            {"detail": "Workspace unavailable"},
+            status_code=503,
+        )
 
     if request.headers.get("host") not in {
         "127.0.0.1:8765",
@@ -427,3 +450,15 @@ def browser_session_status(request: Request):
         "authenticated": True,
         "expires_in": SESSION_TIMEOUT,
     }
+
+
+from fastapi.exceptions import RequestValidationError
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request, exc):
+    return JSONResponse(
+        {"detail": "Invalid request data"},
+        status_code=422,
+        headers={"Cache-Control": "no-store"},
+    )

@@ -42,6 +42,8 @@ class SecurityTests(unittest.TestCase):
             server.app,
             base_url=ORIGIN,
         )
+        self.client.__enter__()
+        self.addCleanup(self.client.__exit__, None, None, None)
 
         self.addCleanup(self.client.close)
 
