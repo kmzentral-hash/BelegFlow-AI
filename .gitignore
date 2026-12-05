@@ -221,3 +221,30 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local development and private data
+.venv/
+*.pyc
+backups/
+reports/
+updates/
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+BelegFlow_Quellcode.txt
+requirements-installed.txt
+
+*.bak
+*.bak.*
+*.orig
+*.lock
+password_archives/
+recovery_archives/
+workspace_archives/

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>BelegFlow AI | STUDIO M360</title>
+    <link rel="stylesheet" href="/ui/styles.css">
+    <script type="module" src="/ui/app.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+
+    <aside class="sidebar">
+        <a class="brand" href="#dashboard">
+            <div class="brand-icon">B.</div>
+            <div>
+                <strong>BELEGFLOW AI</strong>
+                <small>STUDIO M360</small>
+            </div>
+        </a>
+
+        <nav id="navigation" aria-label="Hauptnavigation">
+            <span class="nav-label">WORKSPACE</span>
+
+            <button data-view="dashboard" class="active">
+                <span>01</span> Dashboard
+            </button>
+            <button data-view="documents">
+                <span>02</span> Dokumente
+            </button>
+            <button data-view="assistant">
+                <span>03</span> KI-Assistent
+            </button>
+            <button data-view="reviews">
+                <span>04</span> Belegprüfung
+            </button>
+
+            <span class="nav-label">FINANZEN</span>
+
+            <button data-view="finance">
+                <span>05</span> Finanzcenter
+            </button>
+            <button data-view="accounting">
+                <span>06</span> Kontierung
+            </button>
+            <button data-view="export">
+                <span>07</span> Exportcenter
+            </button>
+            <button data-view="settings">
+                <span>08</span> Einstellungen
+            </button>
+        </nav>
+
+        <footer class="sidebar-footer">
+            <span class="status-dot"></span>
+            Local First
+            <small>SQLCipher / Ollama</small>
+        </footer>
+    </aside>
+
+    <main class="workspace">
+
+        <header class="topbar">
+            <div class="breadcrumb">
+                Workspace / <span id="current-view">Dashboard</span>
+            </div>
+
+            <button id="session-button"
+                    class="button secondary">
+                Anmelden
+            </button>
+        </header>
+
+        <section id="view" aria-live="polite"></section>
+
+        <div id="notification"
+             role="status"
+             hidden></div>
+
+    </main>
+</div>
+
+
+<dialog id="session-dialog">
+    <form id="session-form">
+
+        <div class="eyebrow">PRIVATE WORKSPACE</div>
+
+        <h2 id="login-title">Willkommen.</h2>
+
+        <p id="login-description">
+            Dein lokaler Finanz-Workspace.
+        </p>
+
+        <label for="database-password">Passwort</label>
+
+        <input id="database-password"
+               type="password"
+               autocomplete="current-password"
+               minlength="12"
+               maxlength="256"
+               required>
+
+        <div id="confirm-section" hidden>
+            <label for="password-confirm">
+                Passwort wiederholen
+            </label>
+
+            <input id="password-confirm"
+                   type="password"
+                   autocomplete="new-password"
+                   minlength="12"
+                   maxlength="256"
+                   disabled>
+
+            <p class="muted">
+                Bewahre dein Passwort sicher auf.
+                Ohne das Passwort ist eine Wiederherstellung
+                der Daten nicht einfach möglich.
+            </p>
+        </div>
+
+        <p id="login-error"
+           role="alert"
+           class="negative"
+           hidden></p>
+
+        <div class="actions">
+            <button type="button"
+                    id="close-session"
+                    class="button secondary">
+                Abbrechen
+            </button>
+
+            <button type="submit"
+                    id="login-submit"
+                    class="button primary">
+                Weiter
+            </button>
+        </div>
+
+        <p class="muted">
+            Lokal. Privat. Verschlüsselt.
+        </p>
+
+    </form>
+</dialog>
+
+
+</body>
+</html>
