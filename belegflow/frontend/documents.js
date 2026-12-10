@@ -2,6 +2,11 @@ import { focusDocument, focusEntry, getFocus, goTo } from "./flow_context.js";
 import { renderAnalysis } from "./analysis_view.js";
 import { api, hasSession } from "./api.js";
 
+const SUPPORTED_EXTENSIONS = [
+    ".pdf", ".png", ".jpg", ".jpeg", ".tiff", ".tif", ".webp",
+    ".docx", ".xlsx", ".xml", ".txt", ".csv"
+];
+
 function node(tag, className = "", text = "") {
     const item = document.createElement(tag);
 
@@ -66,7 +71,7 @@ export async function renderDocuments(
 
     picker.type = "file";
     picker.multiple = true;
-    picker.accept = ".pdf,.png,.jpg,.jpeg,.txt,.csv";
+    picker.accept = SUPPORTED_EXTENSIONS.join(",");
     picker.hidden = true;
 
     const headline = node(
@@ -80,7 +85,7 @@ export async function renderDocuments(
 
     const formats = node(
         "small", "muted",
-        "PDF, PNG, JPEG, TXT, CSV / Max. 25 MB je Datei"
+        "PDF, Bilder (PNG, JPEG, TIFF, WebP), DOCX, XLSX, XML, TXT, CSV / Max. 25 MB je Datei"
     );
 
     const uploadButton = button(
@@ -331,9 +336,10 @@ export async function renderDocuments(
                     `Importiere ${file.name} ...`;
 
                 try {
-                    if (
-                        !/\.(pdf|png|jpe?g|txt|csv)$/i.test(file.name)
-                    ) {
+                    const extension = file.name
+                        .slice(file.name.lastIndexOf("."))
+                        .toLowerCase();
+                    if (!SUPPORTED_EXTENSIONS.includes(extension)) {
                         throw new Error(
                             "Dateityp nicht unterstützt"
                         );

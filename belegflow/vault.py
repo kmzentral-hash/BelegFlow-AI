@@ -3,25 +3,10 @@ import uuid
 from pathlib import Path
 
 from .database import connection
+from .document_parser import SUPPORTED_EXTENSIONS
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
-
-ALLOWED_EXTENSIONS = {
-    ".pdf",
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".tiff",
-    ".tif",
-    ".webp",
-    ".docx",
-    ".xlsx",
-    ".odt",
-    ".ods",
-    ".csv",
-    ".txt",
-    ".xml",
-}
+ALLOWED_EXTENSIONS = SUPPORTED_EXTENSIONS
 
 
 def import_document(db_path, password, source):

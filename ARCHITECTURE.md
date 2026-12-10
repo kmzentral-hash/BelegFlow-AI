@@ -1,48 +1,33 @@
-# Architektur – Entwurf
+# BelegFlow AI – implementierte Architektur
 
-## Module
-- `api`: Loopback-HTTP, Sitzung, CSRF/Origin-Prüfung, Uploadlimits.
-- `vault`: verschlüsselte Originale, SHA-256, atomare Ablage und Recovery.
-- `db`: Migrationen, Transaktionen, verschlüsselte FTS-Suche.
-- `ingest`: Jobqueue, Typprüfung, Deduplikation, Parser-Prozesse mit Limits.
-- `extract`: OCR, strukturierte E-Rechnungen, Modelladapter, Validierung.
-- `review`: Versionierung, manuelle Freigabe, Konfliktprüfung.
-- `assistant`: Lesewerkzeuge, Fachquellen, Belegreferenzen, keine freie SQL-Ausführung.
-- `export`: CSV/ZIP, später validierter DATEV-Adapter.
-- `audit`: Ereignisse, Hashverkettung, externe Sicherung von Prüfpunkten.
-- `backup`: konsistenter DB-/Vault-Snapshot und geprüfter Restore.
+Stand: 10.12.2026. Diese Übersicht beschreibt den aktuellen Code in `belegflow/`, nicht einen geplanten Zielzustand.
 
-## Datenmodell (logisch, keine fertige SQL-Migration)
-| Entität | Kernfelder |
-|---|---|
-| documents | UUID, SHA256, MIME, Originalname, Größe, Importzeit, Vault-Referenz, Status |
-| document_versions | UUID, Dokument-ID, Vorgänger, Bearbeiter, Zeit, Grund |
-| pages | Dokument-ID, Seitennummer, Text, Extraktionsmethode |
-| invoices | Version-ID, Typ, Nummer, Aussteller, Datum, Fälligkeit, Währung, Netto/Steuer/Brutto, Zahlungsstatus |
-| tax_lines | Rechnungs-ID, Satz, Bemessungsgrundlage, Steuerbetrag, Befreiungsgrund |
-| field_evidence | Version-ID, Feld, Seite/XML-Pfad, Textspanne, Sicherheit, Prüfer |
-| payments | UUID, Datum, Betrag, Währung, Quelle |
-| payment_allocations | Zahlungs-ID, Rechnungs-ID, Teilbetrag |
-| jobs | UUID, Dokument-ID, Zustand, Versuche, Fehlercode |
-| audit_events | Sequenz, Akteur, Zeit, Aktion, Objekt-ID, vorheriger Hash, Hash |
-| exports | UUID, Zeitraum, Formatversion, Manifesthash, Zeit |
-| knowledge_sources | URL, Titel, Rechtsstand, Abrufdatum, Prüfsumme |
+## Laufzeit und Datenfluss
 
-Geld als Integer in kleinster Währungseinheit plus Währung und definierter Rundung; Steuersätze als Dezimalwerte. Keine Summierung verschiedener Währungen ohne explizite Umrechnung. Unbekannt ist NULL, nicht null Euro. FTS und KI-Ableitungen bleiben verschlüsselt. Zahlungsstatus ohne Zahlungsnachweis als unbekannt kennzeichnen.
+- `main.py` startet die lokale FastAPI-Anwendung, richtet den Workspace-Lock ein und stellt die lokale Weboberfläche sowie Setup, Anmeldung, Sitzung und Dokumenten-HTTP-Routen bereit.
+- `database.py` öffnet den SQLCipher-Arbeitsbereich. Originaldateien, Belegtext, Analyse und Finanzdaten werden in der verschlüsselten Datenbank gespeichert; Prüfsummen erkennen Änderungen an Originalen.
+- `vault.py` und `document_parser.py` verwalten Import-/Lesefunktionen und Textgewinnung. Unterstützt werden PDF, PNG/JPEG, TIFF, WebP, DOCX, XLSX, XML, TXT und CSV. Für PDF-/Bild-OCR wird ausschließlich die lokale Ollama-Instanz verwendet.
+- `invoice_analysis.py` lässt Ollama strukturierte Rechnungsdaten extrahieren und prüft Datenformat, Pflichtfelder sowie die arithmetische Summe. Die Analyse ist keine Freigabe.
+- `invoice_review.py`, `finance_ledger.py`, `accounting.py` und `datev_prepare.py` speichern bestätigte manuelle Entscheidungen, Finanzvorgänge, Kontierungen und DATEV-Vorbereitungen mit Versions-/Historieninformationen.
+- `knowledge.py`, `tax_knowledge.py`, `assistant.py` und `orchestrator.py` bilden Dokumentensuche, Chat, Gesprächsspeicher und freigegebene lokale Fachquellen ab. Der Assistent greift nicht selbst auf externe Webseiten zu.
+- `export_engine.py` und `datev_prepare.py` erzeugen lokale Finanz- bzw. Vorbereitungsdateien. Exportpakete werden vor der Ausgabe verifiziert; die Dateien sind anschließend nicht automatisch verschlüsselt.
+- `frontend/` enthält die acht in `index.html` registrierten Oberflächenbereiche und ruft die jeweiligen lokalen API-Routen auf.
 
-## Projektstruktur (geplant)
-```
-belegflow-app/
-  backend/belegflow/{api,vault,db,ingest,extract,review,assistant,export,audit,backup}/
-  frontend/src/
-  tests/{unit,integration,e2e,fixtures}/
-  scripts/{bootstrap.ps1,healthcheck.ps1}
-  start.bat
-  README.md
-  LICENSE
-  SECURITY.md
-  .env.example
+## Sicherheits- und Betriebsgrenzen
+
+- Der Server ist auf Loopback ausgelegt; Host-/Origin-Prüfungen, authentifizierte Browsersitzungen, Ablaufzeit und explizite Bestätigungen schützen schreibende Finanz- und Exportaktionen.
+- Uploads sind auf 25 MiB begrenzt. Office-Archive haben zusätzliche Grenzen für Einträge und entpackte Größe; Makros und verschlüsselte Archive werden abgelehnt. Bild-, Seiten- und Extraktionstextlimits sind im Parser definiert.
+- Ollama ist optional. Fehlt es oder fehlen benötigte Modelle, schlägt die KI-Funktion fehl; sie liefert keine simulierte Ersatzanalyse.
+- DATEV-Daten sind eine manuell geprüfte Vorbereitung. Der Code kennzeichnet `datev_import_verified` und `posted` explizit als `false`; ein erfolgreicher DATEV-Import ist nicht nachgewiesen.
+- Das Projekt ist ein Release Candidate für Tests mit synthetischen Daten. Automatisierte Regressionstests ersetzen keine Browser-, Fach- oder Produktivabnahme.
+
+## Code- und Teststruktur
+
+```text
+belegflow/                 Anwendung, APIs, Parser, Datenhaltung und UI
+belegflow/frontend/        HTML/CSS/JavaScript-Oberfläche
+tests/                     Regression, Sicherheit, Export, Fachquellen und Startskript
+scripts/quality_gate.py    Dependency- und Regression-Gate
 ```
 
-## Zustände
-imported -> queued -> processing -> needs_review -> approved -> exported; failed mit Fehlercode und begrenztem Retry. Export ist ein eigenes Ereignis, keine irreversible Sperre. Korrekturen erzeugen neue Versionen. Originale bleiben unverändert; Lösch-/Aufbewahrungspolitik muss fachlich geprüft werden.
+Siehe [Funktionsinventar](FUNCTIONS.md) für die tatsächlich vorhandenen Funktionen und ausdrücklich nicht verifizierten Grenzen.

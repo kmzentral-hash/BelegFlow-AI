@@ -23,6 +23,7 @@ The production workspace must never be used for test data.
 - Python syntax and required API registration
 - Navigation handler availability
 - JavaScript syntax and local import paths
+- Upload/parser format agreement and safe OOXML/XML type checks
 - Static frontend resources
 - Cookie-based browser authentication
 - Session restoration and expiration

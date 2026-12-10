@@ -8,6 +8,10 @@ from pathlib import Path as FrontendPath
 from threading import RLock
 from typing import TypedDict
 from urllib.parse import quote
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile
+
+from defusedxml.common import DefusedXmlException
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -23,6 +27,11 @@ from .browser_session import (
 )
 from .database import connection, initialize
 from .datev_api import create_datev_router
+from .document_parser import (
+    SUPPORTED_EXTENSIONS,
+    parse_xml,
+    validate_office_archive,
+)
 from .export_api import create_export_router
 from .finance_api import create_finance_router
 from .launch_runtime import (
@@ -216,6 +225,8 @@ def lock(request: Request):
 def validate_format(filename, data):
 
     ext = Path(filename).suffix.lower()
+    if ext not in SUPPORTED_EXTENSIONS:
+        return False
 
     signatures = {
         ".pdf": b"%PDF-",
@@ -226,6 +237,35 @@ def validate_format(filename, data):
 
     if ext in signatures:
         return data.startswith(signatures[ext])
+
+    if ext in {".tif", ".tiff"}:
+        return bytes(data[:4]) in {
+            b"II*\x00",
+            b"MM\x00*",
+            b"II+\x00",
+            b"MM\x00+",
+        }
+
+    if ext == ".webp":
+        return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+
+    if ext in {".docx", ".xlsx"}:
+        required_entries = {
+            ".docx": {"[Content_Types].xml", "word/document.xml"},
+            ".xlsx": {"[Content_Types].xml", "xl/workbook.xml"},
+        }[ext]
+        try:
+            names = validate_office_archive(data)
+        except (BadZipFile, OSError, ValueError):
+            return False
+        return required_entries.issubset(names)
+
+    if ext == ".xml":
+        try:
+            parse_xml(data)
+            return True
+        except (DefusedXmlException, ParseError, ValueError):
+            return False
 
     if ext in {".txt", ".csv"}:
         try:

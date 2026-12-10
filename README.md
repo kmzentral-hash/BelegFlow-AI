@@ -19,10 +19,11 @@ Der Standardport ist 8765. Falls er belegt ist, wählt das Betriebssystem einen 
 
 ## Funktionen
 
-- Lokale Dokumentenverwaltung und Belegvorschau
-- Rechnungsprüfung, manuelle Freigabe und Finanzjournal
-- Ausgabe als PDF, Excel, CSV und ZIP
-- Verschlüsselter Arbeitsbereich, authentifizierte Browsersitzung und lokaler Server
+- Lokale Dokumentenverwaltung, sichere Parser für PDF/Bilder/Office/XML und Beleganalyse
+- Manuelle Rechnungsprüfung, Finanzjournal, Zahlungen und Kontierung
+- Finanzpaket als PDF, Excel, CSV, JSON und ZIP; DATEV-Vorbereitung mit manueller Prüfung
+- Verschlüsselter Arbeitsbereich, authentifizierte Browsersitzung, Backups und lokaler Server
+- Acht verbundene UI-Bereiche; vollständiges [Funktionsinventar mit Grenzen](FUNCTIONS.md)
 
 Für lokale OCR, semantische Suche und den Assistenten können glm-ocr, nomic-embed-text-v2-moe und gemma4 in einer lokalen Ollama-Instanz bereitgestellt werden. Die App verbindet sich dafür nur mit 127.0.0.1:11434. Modellgewichte und Python-Binärpakete sind nicht gebündelt. Die jeweiligen Modell- und Drittanbieterlizenzen gelten separat.
 
