@@ -2,14 +2,11 @@ from starlette.datastructures import Headers
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from .launch_runtime import DEFAULT_PORT, allowed_local_hosts
+
 COOKIE_NAME = "belegflow_session"
 
 BROWSER_HEADER = "X-BelegFlow-Browser"
-
-ALLOWED_HOSTS = {
-    "127.0.0.1:8765",
-    "localhost:8765",
-}
 
 
 def browser_login_response(request, result, status_code):
@@ -73,8 +70,10 @@ class BrowserSessionMiddleware:
 
             fetch_site = headers.get("sec-fetch-site")
 
+            app = scope.get("app")
+            port = getattr(getattr(app, "state", None), "local_port", DEFAULT_PORT)
             invalid = (
-                host not in ALLOWED_HOSTS
+                host not in allowed_local_hosts(port)
                 or not browser_mode
                 or (origin is not None and origin != expected_origin)
                 or (

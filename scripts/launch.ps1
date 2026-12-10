@@ -1,39 +1,15 @@
-﻿$ErrorActionPreference = "Stop"
+param([switch]$NoBrowser)
 
+$ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
-
-$url = "http://127.0.0.1:8765/ui/"
 $python = Join-Path $root ".venv\Scripts\python.exe"
-
-function Test-BelegFlow {
-    try {
-        $response = Invoke-WebRequest `
-            -Uri $url `
-            -UseBasicParsing `
-            -TimeoutSec 2
-
-        return (
-            $response.StatusCode -eq 200 -and
-            $response.Content -match "BelegFlow"
-        )
-    }
-    catch {
-        return $false
-    }
-}
 
 Write-Host ""
 Write-Host "=====================================" -ForegroundColor Yellow
 Write-Host "  BELEGFLOW AI | STUDIO M360" -ForegroundColor Yellow
 Write-Host "=====================================" -ForegroundColor Yellow
 Write-Host ""
-
-if (Test-BelegFlow) {
-    Write-Host "Existing application available." -ForegroundColor Green
-    Start-Process $url
-    exit 0
-}
 
 if (!(Test-Path $python)) {
     Write-Host "Creating Python environment..."
@@ -102,63 +78,10 @@ else {
     Write-Warning "Ollama executable not found in PATH. AI functions may be unavailable."
 }
 
-$port = Get-NetTCPConnection `
-    -LocalPort 8765 `
-    -State Listen `
-    -ErrorAction SilentlyContinue
-
-if ($port) {
-    throw "Port 8765 is already occupied by another service."
-}
-
 Write-Host "Starting local application..."
-
-$server = Start-Process `
-    -FilePath $python `
-    -ArgumentList @(
-        "-m", "belegflow.server_entry"
-    ) `
-    -WorkingDirectory $root `
-    -NoNewWindow `
-    -PassThru
-
-try {
-    $ready = $false
-
-    for ($i = 0; $i -lt 30; $i++) {
-        $server.Refresh()
-
-        if ($server.HasExited) {
-            throw "Application server terminated unexpectedly."
-        }
-
-        if (Test-BelegFlow) {
-            $ready = $true
-            break
-        }
-
-        Start-Sleep -Seconds 1
-    }
-
-    if (!$ready) {
-        throw "Application readiness check failed."
-    }
-
-    Write-Host ""
-    Write-Host "BELEGFLOW AI READY" -ForegroundColor Green
-    Write-Host $url
-    Write-Host ""
-    Write-Host "Keep this window open while using BelegFlow."
-    Write-Host "Use Ctrl+C to stop the server."
-
-    Start-Process $url
-
-    $server.WaitForExit()
+$serverArgs = @("-B", "-m", "belegflow.server_entry")
+if (!$NoBrowser) {
+    $serverArgs += "--open-browser"
 }
-finally {
-    $server.Refresh()
-
-    if (!$server.HasExited) {
-        Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
-    }
-}
+& $python @serverArgs
+exit $LASTEXITCODE

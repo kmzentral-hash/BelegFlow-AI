@@ -1,9 +1,11 @@
 import json
+import os
 import subprocess
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,17 +37,25 @@ def run_check(name, command, timeout):
     print("\n===", name, "===", flush=True)
 
     try:
-        # Exact command allowlist checked above.
-        result = subprocess.run(  # noqa: S603
-            command,
-            cwd=ROOT,
-            shell=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-        )
+        with TemporaryDirectory(prefix="belegflow-quality-") as directory:
+            # Protect the real workspace even if a future test uses app defaults.
+            env = {
+                **os.environ,
+                "LOCALAPPDATA": str(Path(directory) / "appdata"),
+                "PYTHONDONTWRITEBYTECODE": "1",
+            }
+            # Exact command allowlist checked above.
+            result = subprocess.run(  # noqa: S603
+                command,
+                cwd=ROOT,
+                env=env,
+                shell=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+            )
 
         print(result.stdout)
 

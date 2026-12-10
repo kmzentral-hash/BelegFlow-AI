@@ -1,4 +1,17 @@
-# BelegFlow AI v1.0.0-RC1
+# BelegFlow AI v1.0.0-rc3
+
+Windows-Vorschau als Quellcode zur Prüfung mit synthetischen Testdaten.
+
+- start.bat unterstützt einen reinen Laufzeitcheck und einen Start ohne Browser.
+- Belegte Standardports werden ohne Änderung am fremden Dienst umgangen; dieselbe laufende Instanz wird für den Arbeitsbereich erkannt.
+- Host- und Origin-Prüfungen folgen dem tatsächlich gewählten Loopback-Port.
+- Quellcode-ZIP ohne Belege, Datenbanken, Python-Binärpakete oder Modellgewichte.
+
+Vor einer Produktivfreigabe sind weitere Abnahmen erforderlich. Exportdateien sind nicht automatisch verschlüsselt. Die DATEV-Vorbereitung ist kein nachgewiesener DATEV-Import.
+
+## Historische Notizen
+
+### BelegFlow AI v1.0.0-rc1
 
 ## Features
 

@@ -1,49 +1,39 @@
-# BelegFlow-AI
+# BelegFlow AI
 
-Lokale KI-Belegerkennung und Dokumentenverwaltung.
+Lokale Belegverarbeitung unter Windows: Dokumente importieren, suchen, prüfen und für die Buchhaltung aufbereiten. Der Arbeitsbereich ist mit SQLCipher verschlüsselt. Lokale KI über Ollama ist optional.
 
-## STUDIO M360
+**Release Candidate v1.0.0-rc3**: zum Ausprobieren mit Testdaten, kein Produktivrelease.
 
-Lokale Intelligenz. Individuelle Loesungen. Messbarer Mehrwert.
+## Start unter Windows
 
-## Entwicklungsstatus
+1. Python 3.13 (64 Bit) installieren. Administrative Rechte, Docker und Abonnements sind für BelegFlow nicht erforderlich.
+2. Quellcode auschecken oder die Quellcode-ZIP unter [Releases](https://github.com/kmzentral-hash/BelegFlow-AI/releases) vollständig entpacken.
+3. start.bat per Doppelklick ausführen. Beim ersten Start werden die gepinnten Python-Abhängigkeiten in einer projektlokalen Umgebung installiert. Dafür ist Internetzugriff auf PyPI nötig. Das Skript respektiert die PowerShell-Ausführungsrichtlinie.
+4. Eine neue verschlüsselte Ablage mit Testdaten einrichten und das Passwort sicher verwahren.
 
-In Planung und Entwicklung.
+Der Standardport ist 8765. Falls er belegt ist, wählt das Betriebssystem einen freien Loopback-Port. Die tatsächlich verwendete Adresse wird angezeigt. Ein erneuter Start öffnet die laufende Anwendung desselben Arbeitsbereichs; ein fremder Dienst bleibt unverändert.
 
-## Projektziele
+- start.bat --no-browser startet ohne Browser.
+- start.bat --check-only prüft die vorhandene lokale Laufzeit ohne Installation, Datenbankzugriff oder Serverstart.
+- start.bat --help zeigt die Optionen.
 
-- Open Source
-- Local First und Offline First
-- Lokale KI mit Ollama
-- Native Windows-Unterstuetzung
-- Keine verpflichtende Docker-Installation
-- Intelligenter One-Click-Installer (start.bat)
-- Datenschutz und Security by Design
-- Moderne responsive Benutzeroberflaeche
-- Keine verpflichtenden Abonnements
-- Ressourcenschonende Architektur
+## Funktionen
 
-## Installation
+- Lokale Dokumentenverwaltung und Belegvorschau
+- Rechnungsprüfung, manuelle Freigabe und Finanzjournal
+- Ausgabe als PDF, Excel, CSV und ZIP
+- Verschlüsselter Arbeitsbereich, authentifizierte Browsersitzung und lokaler Server
 
-Eine Installationsanleitung folgt mit dem ersten getesteten Release.
+Für lokale OCR, semantische Suche und den Assistenten können glm-ocr, nomic-embed-text-v2-moe und gemma4 in einer lokalen Ollama-Instanz bereitgestellt werden. Die App verbindet sich dafür nur mit 127.0.0.1:11434. Modellgewichte und Python-Binärpakete sind nicht gebündelt. Die jeweiligen Modell- und Drittanbieterlizenzen gelten separat.
 
-## Dokumentation
+## Grenzen
 
-Geplant sind:
+- Exportierte Dateien sind nicht automatisch verschlüsselt.
+- Die DATEV-Vorbereitung ist kein nachgewiesener DATEV-Import. BelegFlow ersetzt keine Steuer- oder Buchhaltungsberatung.
+- Modellqualität, Live-OCR und fachliche Abnahme sind nicht Teil dieser Vorschau. KI-Ergebnisse vor Verwendung prüfen.
 
-- Architektur und Systemanforderungen
-- Schritt-fuer-Schritt-Anleitung
-- FAQ und Support
-- Sicherheitsrichtlinien
-- Automatisierte Tests
-- Performance-Benchmarks
+## Quellen und Lizenz
 
-## Lizenz
+[Release Notes](RELEASE_NOTES.md) · [Testanleitung](TESTING.md) · [Architektur](ARCHITECTURE.md) · [Sicherheit](SECURITY.md) · [Drittanbieter-Hinweise](THIRD_PARTY_NOTICES.md)
 
-MIT License
-
-## Entwickler und Portfolio
-
-STUDIO M360
-
-https://studio-m360.de
+Eigener Quellcode unter der [MIT-Lizenz](LICENSE). Weitere lokale Projekte im [Mauswerk-AI-Portfolio](https://kmzentral-hash.github.io/portfolio-website/).

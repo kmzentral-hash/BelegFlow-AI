@@ -1,0 +1,4 @@
+# Starlette TestClient for the regression suite only (not app runtime).
+-r requirements.txt
+httpx2==2.18.0
+httpcore2==2.18.0
