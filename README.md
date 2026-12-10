@@ -2,7 +2,7 @@
 
 Lokale Belegverarbeitung unter Windows: Dokumente importieren, suchen, prüfen und für die Buchhaltung aufbereiten. Der Arbeitsbereich ist mit SQLCipher verschlüsselt. Lokale KI über Ollama ist optional.
 
-**Release Candidate v1.0.0-rc3**: zum Ausprobieren mit Testdaten, kein Produktivrelease.
+**Release Candidate v1.0.0-rc4**: zum Ausprobieren mit Testdaten, kein Produktivrelease.
 
 ## Start unter Windows
 
@@ -26,11 +26,15 @@ Der Standardport ist 8765. Falls er belegt ist, wählt das Betriebssystem einen 
 
 Für lokale OCR, semantische Suche und den Assistenten können glm-ocr, nomic-embed-text-v2-moe und gemma4 in einer lokalen Ollama-Instanz bereitgestellt werden. Die App verbindet sich dafür nur mit 127.0.0.1:11434. Modellgewichte und Python-Binärpakete sind nicht gebündelt. Die jeweiligen Modell- und Drittanbieterlizenzen gelten separat.
 
+## Lokale Fachquellen
+
+Im KI-Assistenten unter **Lokale Fachquellen** einen erlaubten, lokal vorliegenden Textauszug mit Quellenadresse, Stand und Nutzungsrechten als Entwurf speichern. BelegFlow ruft die Adresse nicht ab. Erst nach Sichtprüfung und ausdrücklicher Freigabe indexiert das lokale Ollama-Modell den Auszug. Ohne passende freigegebene Quelle liefert der Assistent keine aus Modellwissen generierte Fachauskunft. Eine Freigabe ist keine Bestätigung der rechtlichen Aktualität. Keine individuellen Belege oder personenbezogenen Daten als Fachquelle verwenden.
+
 ## Grenzen
 
 - Exportierte Dateien sind nicht automatisch verschlüsselt.
 - Die DATEV-Vorbereitung ist kein nachgewiesener DATEV-Import. BelegFlow ersetzt keine Steuer- oder Buchhaltungsberatung.
-- Modellqualität, Live-OCR und fachliche Abnahme sind nicht Teil dieser Vorschau. KI-Ergebnisse vor Verwendung prüfen.
+- OCR und Beleganalyse wurden mit künstlichen Einzelbelegen geprüft. Das ist keine repräsentative Qualitäts- oder fachliche Abnahme. KI-Ergebnisse vor Verwendung prüfen.
 
 ## Quellen und Lizenz
 

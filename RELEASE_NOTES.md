@@ -1,4 +1,13 @@
-# BelegFlow AI v1.0.0-rc3
+# BelegFlow AI v1.0.0-rc4
+
+Windows-Vorschau zum Testen mit synthetischen Daten.
+
+- Lokale Fachquellen als Text mit URL, Datum und Nutzungsrechten in einen geschützten Arbeitsbereich importieren.
+- Ungeprüfte Quellen werden nicht indexiert. Erst die bestätigte Freigabe indexiert den geprüften Textauszug mit dem lokal vorhandenen Ollama-Modell.
+- Fachfragen verweisen auf passende freigegebene Auszüge oder melden, dass keine passende Quelle vorhanden ist. Es wird keine ungestützte Fachauskunft erzeugt.
+- Kein automatischer Webseitenabruf, keine bestätigte Rechtsaktualität und keine Steuer- oder DATEV-Freigabe.
+
+## BelegFlow AI v1.0.0-rc3
 
 Windows-Vorschau als Quellcode zur Prüfung mit synthetischen Testdaten.
 

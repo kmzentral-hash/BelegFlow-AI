@@ -73,146 +73,126 @@ def validate_source_url(url):
     return url
 
 
+MAX_SOURCES = 40
+MAX_SOURCE_CHARS = 6000
+SOURCE_FIELDS = (
+    "id", "title", "source_url", "category", "reference_date", "rights_note",
+    "content_hash", "reviewed",
+)
+SOURCE_COLUMNS = ", ".join(SOURCE_FIELDS)
+
+
+def as_source(row, fields=SOURCE_FIELDS):
+    source = dict(zip(fields, row, strict=True))
+    source["reviewed"] = bool(source["reviewed"])
+    return source
+
+
+def list_sources(db_path, password):
+    initialize_tax_knowledge(db_path, password)
+
+    with connection(db_path, password) as con:
+        rows = con.execute(
+            f"SELECT {SOURCE_COLUMNS} FROM tax_sources "  # constant columns
+            "ORDER BY imported_at DESC, id LIMIT ?",
+            (MAX_SOURCES,),
+        ).fetchall()
+
+    return [as_source(row) for row in rows]
+
+
+def get_source(db_path, password, source_id):
+    initialize_tax_knowledge(db_path, password)
+
+    with connection(db_path, password) as con:
+        row = con.execute(
+            f"SELECT {SOURCE_COLUMNS}, content FROM tax_sources WHERE id = ?",
+            (source_id,),
+        ).fetchone()
+
+    if row is None:
+        raise KeyError("Source not found")
+
+    return as_source(row, (*SOURCE_FIELDS, "content"))
+
+
 def import_knowledge(
-    db_path,
-    password,
-    title,
-    source_url,
-    category,
-    reference_date,
-    content,
-    rights_note,
+    db_path, password, title, source_url, category, reference_date, content, rights_note,
 ):
-    validate_source_url(source_url)
-
+    source_url = validate_source_url(source_url.strip())
     parsed_date = date.fromisoformat(reference_date)
-
-    if parsed_date.isoformat() != reference_date:
+    if parsed_date.isoformat() != reference_date or parsed_date > date.today():
         raise ValueError("Invalid reference date")
 
-    if parsed_date > date.today():
-        raise ValueError("Future reference date")
-
-    if not title.strip() or len(title) > 250:
-        raise ValueError("Invalid source title")
-
-    if not category.strip() or len(category) > 100:
-        raise ValueError("Invalid category")
-
-    if not rights_note.strip() or len(rights_note) > 2000:
+    title, category, content, rights_note = (
+        title.strip(), category.strip(), content.strip(), rights_note.strip()
+    )
+    if not title or len(title) > 250 or not category or len(category) > 100:
+        raise ValueError("Invalid source metadata")
+    if not rights_note or len(rights_note) > 1000:
         raise ValueError("Usage rights must be documented")
-
-    if not content.strip() or len(content) > 100000:
+    if not content or len(content) > MAX_SOURCE_CHARS:
         raise ValueError("Invalid source content")
 
     initialize_tax_knowledge(db_path, password)
-
     digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
 
     with connection(db_path, password) as con:
+        con.execute("BEGIN IMMEDIATE")
         existing = con.execute(
-            """
-            SELECT id FROM tax_sources
-            WHERE source_url = ?
-              AND content_hash = ?
-              AND reference_date = ?
-            """,
+            "SELECT id, reviewed FROM tax_sources "
+            "WHERE source_url = ? AND content_hash = ? AND reference_date = ?",
             (source_url, digest, reference_date),
         ).fetchone()
-
         if existing:
-            return {
-                "id": existing[0],
-                "duplicate": True,
-            }
+            return {"id": existing[0], "duplicate": True, "reviewed": bool(existing[1])}
 
-    chunks = split_text(content)
+        if con.execute("SELECT COUNT(*) FROM tax_sources").fetchone()[0] >= MAX_SOURCES:
+            raise ValueError("Source limit reached")
+
+        source_id = str(uuid.uuid4())
+        con.execute(
+            "INSERT INTO tax_sources (id, title, source_url, category, reference_date, "
+            "rights_note, content_hash, content, reviewed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
+            (source_id, title, source_url, category, reference_date, rights_note, digest, content),
+        )
+
+    return {"id": source_id, "duplicate": False, "reviewed": False}
+
+
+def review_source(db_path, password, source_id, expected_hash):
+    current = get_source(db_path, password, source_id)
+    if current["content_hash"] != expected_hash:
+        raise ValueError("Source content has changed")
+    if current["reviewed"]:
+        return {"id": source_id, "reviewed": True, "already_reviewed": True}
+
+    # Store only locally; index only explicitly reviewed source excerpts.
+    chunks = split_text(current["content"])
     vectors = [embed(chunk) for chunk in chunks]
-
-    source_id = str(uuid.uuid4())
+    rows = [
+        (source_id, index, chunk, json.dumps(vector, allow_nan=False), EMBED_MODEL)
+        for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True))
+    ]
 
     with connection(db_path, password) as con:
         con.execute("BEGIN IMMEDIATE")
-
-        existing = con.execute(
-            """
-            SELECT id FROM tax_sources
-            WHERE source_url = ?
-              AND content_hash = ?
-              AND reference_date = ?
-            """,
-            (source_url, digest, reference_date),
-        ).fetchone()
-
-        if existing:
-            return {
-                "id": existing[0],
-                "duplicate": True,
-            }
-
-        con.execute(
-            """
-            INSERT INTO tax_sources (
-                id, title, source_url, category,
-                reference_date, rights_note,
-                content_hash, content, reviewed
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
-            """,
-            (
-                source_id,
-                title,
-                source_url,
-                category,
-                reference_date,
-                rights_note,
-                digest,
-                content,
-            ),
-        )
-
-        con.executemany(
-            """
-            INSERT INTO tax_chunks (
-                source_id, chunk_index,
-                content, vector_json, model
-            )
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            [
-                (
-                    source_id,
-                    index,
-                    chunk,
-                    json.dumps(vector, allow_nan=False),
-                    EMBED_MODEL,
-                )
-                for index, (chunk, vector) in enumerate(
-                    zip(chunks, vectors, strict=True)
-                )
-            ],
-        )
-
-    return {
-        "id": source_id,
-        "duplicate": False,
-        "chunks": len(chunks),
-        "reviewed": False,
-    }
-
-
-def review_source(db_path, password, source_id):
-    with connection(db_path, password) as con:
         result = con.execute(
-            """
-            UPDATE tax_sources SET reviewed = 1
-            WHERE id = ?
-            """,
-            (source_id,),
+            "UPDATE tax_sources SET reviewed = 1 "
+            "WHERE id = ? AND content_hash = ? AND reviewed = 0",
+            (source_id, expected_hash),
+        )
+        if result.rowcount != 1:
+            raise ValueError("Source review conflict")
+
+        con.execute("DELETE FROM tax_chunks WHERE source_id = ?", (source_id,))
+        con.executemany(
+            "INSERT INTO tax_chunks (source_id, chunk_index, content, vector_json, model) "
+            "VALUES (?, ?, ?, ?, ?)",
+            rows,
         )
 
-        if result.rowcount != 1:
-            raise KeyError("Source not found")
+    return {"id": source_id, "reviewed": True, "already_reviewed": False}
 
 
 def search_knowledge(db_path, password, question, limit=5):

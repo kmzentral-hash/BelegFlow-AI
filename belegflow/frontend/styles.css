@@ -1725,3 +1725,35 @@ dialog input {
         height: 440px;
     }
 }
+
+
+.assistant-knowledge {
+    margin-top: 20px;
+    min-width: 0;
+}
+.assistant-knowledge summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+.assistant-knowledge form {
+    display: grid;
+    gap: 12px;
+    margin-block: 16px;
+}
+.assistant-knowledge label:not([hidden]) {
+    display: block;
+    margin-block: 8px;
+}
+.assistant-knowledge :is(input:not([type=checkbox]), textarea, select) {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+}
+.assistant-knowledge :is(pre, p) {
+    overflow-wrap: anywhere;
+}
+.assistant-knowledge pre {
+    max-height: 20rem;
+    overflow: auto;
+    white-space: pre-wrap;
+}

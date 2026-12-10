@@ -1,5 +1,6 @@
 
 import { api, hasSession } from "./api.js";
+import { createKnowledgeSources } from "./knowledge_sources.js";
 
 function element(tag, className = "", text = "") {
     const node = document.createElement(tag);
@@ -490,7 +491,7 @@ export async function renderAssistant(
 
     layout.append(sidebar, chat);
 
-    container.append(layout);
+    container.append(layout, createKnowledgeSources(active));
 
     form.addEventListener("submit", event => {
         event.preventDefault();

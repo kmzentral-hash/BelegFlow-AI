@@ -33,6 +33,7 @@ from .launch_runtime import (
     publish_instance,
 )
 from .system_api import create_system_router
+from .tax_knowledge_api import create_tax_knowledge_router
 from .unified_api import create_unified_router
 from .vault import MAX_FILE_SIZE, list_documents, read_document
 
@@ -349,6 +350,7 @@ def download(document_id: str, request: Request):
 
 
 app.include_router(create_router(DB_PATH, require_session))
+app.include_router(create_tax_knowledge_router(DB_PATH, require_session))
 
 
 app.include_router(create_unified_router(DB_PATH, require_session))
