@@ -121,6 +121,8 @@ def validate_office_archive(data):
             if entry.filename.lower().endswith("vbaproject.bin"):
                 raise ValueError("Macros unsupported")
 
+        return {entry.filename for entry in entries}
+
 
 def parse_docx(data):
     validate_office_archive(data)
@@ -190,28 +192,30 @@ def parse_xml(data):
     return "\n".join(lines)
 
 
+_PARSERS = {
+    ".pdf": parse_pdf,
+    ".png": parse_image,
+    ".jpg": parse_image,
+    ".jpeg": parse_image,
+    ".tiff": parse_image,
+    ".tif": parse_image,
+    ".webp": parse_image,
+    ".docx": parse_docx,
+    ".xlsx": parse_xlsx,
+    ".xml": parse_xml,
+    ".txt": lambda value: value.decode("utf-8-sig"),
+    ".csv": lambda value: value.decode("utf-8-sig"),
+}
+SUPPORTED_EXTENSIONS = frozenset(_PARSERS)
+
+
 def extract_text(filename, data):
     if not data or len(data) > MAX_BYTES:
         raise ValueError("Invalid document size")
 
     extension = Path(filename).suffix.lower()
 
-    parsers = {
-        ".pdf": parse_pdf,
-        ".png": parse_image,
-        ".jpg": parse_image,
-        ".jpeg": parse_image,
-        ".tiff": parse_image,
-        ".tif": parse_image,
-        ".webp": parse_image,
-        ".docx": parse_docx,
-        ".xlsx": parse_xlsx,
-        ".xml": parse_xml,
-        ".txt": lambda value: value.decode("utf-8-sig"),
-        ".csv": lambda value: value.decode("utf-8-sig"),
-    }
-
-    parser = parsers.get(extension)
+    parser = _PARSERS.get(extension)
 
     if parser is None:
         raise ValueError("Unsupported document format")

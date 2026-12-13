@@ -8,12 +8,17 @@ from pathlib import Path as FrontendPath
 from threading import RLock
 from typing import TypedDict
 from urllib.parse import quote
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile
+
+from defusedxml.common import DefusedXmlException
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import __version__
 from .accounting_api import create_accounting_router
 from .assistant_api import create_router
 from .browser_session import (
@@ -22,9 +27,22 @@ from .browser_session import (
 )
 from .database import connection, initialize
 from .datev_api import create_datev_router
+from .document_parser import (
+    SUPPORTED_EXTENSIONS,
+    parse_xml,
+    validate_office_archive,
+)
 from .export_api import create_export_router
 from .finance_api import create_finance_router
+from .launch_runtime import (
+    CHALLENGE_HEADER,
+    DEFAULT_PORT,
+    allowed_local_hosts,
+    instance_proof,
+    publish_instance,
+)
 from .system_api import create_system_router
+from .tax_knowledge_api import create_tax_knowledge_router
 from .unified_api import create_unified_router
 from .vault import MAX_FILE_SIZE, list_documents, read_document
 
@@ -35,7 +53,9 @@ from .workspace_lock import workspace_lock
 
 @asynccontextmanager
 async def application_lifespan(application):
-    with workspace_lock(DB_PATH):
+    port = getattr(application.state, "local_port", DEFAULT_PORT)
+    token = getattr(application.state, "launch_token", None)
+    with workspace_lock(DB_PATH), publish_instance(DB_PATH, port, token):
         application.state.workspace_ready = True
         try:
             yield
@@ -47,7 +67,7 @@ async def application_lifespan(application):
 app = FastAPI(
     lifespan=application_lifespan,
     title="BelegFlow AI",
-    version="0.1.0",
+    version=__version__,
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
@@ -99,18 +119,13 @@ async def local_security(request: Request, call_next):
             status_code=503,
         )
 
-    if request.headers.get("host") not in {
-        "127.0.0.1:8765",
-        "localhost:8765",
-    }:
+    port = getattr(request.app.state, "local_port", DEFAULT_PORT)
+    hosts = allowed_local_hosts(port)
+    if request.headers.get("host") not in hosts:
         return JSONResponse({"detail": "Invalid host"}, status_code=403)
 
     origin = request.headers.get("origin")
-
-    if origin and origin not in {
-        "http://127.0.0.1:8765",
-        "http://localhost:8765",
-    }:
+    if origin and origin not in {f"http://{host}" for host in hosts}:
         return JSONResponse({"detail": "Invalid origin"}, status_code=403)
 
     response = await call_next(request)
@@ -148,14 +163,19 @@ def require_session(request):
 
 
 @app.get("/api/health")
-def health():
-
-    return {
+def health(request: Request):
+    result = {
         "status": "ok",
         "application": "BelegFlow AI",
         "mode": "local-development",
-        "version": "0.1.0",
+        "version": __version__,
     }
+    token = getattr(request.app.state, "launch_token", None)
+    if token is not None:
+        proof = instance_proof(token, request.headers.get(CHALLENGE_HEADER))
+        if proof is not None:
+            result["instance_proof"] = proof
+    return result
 
 
 def unlock(payload: UnlockRequest):
@@ -205,6 +225,8 @@ def lock(request: Request):
 def validate_format(filename, data):
 
     ext = Path(filename).suffix.lower()
+    if ext not in SUPPORTED_EXTENSIONS:
+        return False
 
     signatures = {
         ".pdf": b"%PDF-",
@@ -215,6 +237,35 @@ def validate_format(filename, data):
 
     if ext in signatures:
         return data.startswith(signatures[ext])
+
+    if ext in {".tif", ".tiff"}:
+        return bytes(data[:4]) in {
+            b"II*\x00",
+            b"MM\x00*",
+            b"II+\x00",
+            b"MM\x00+",
+        }
+
+    if ext == ".webp":
+        return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+
+    if ext in {".docx", ".xlsx"}:
+        required_entries = {
+            ".docx": {"[Content_Types].xml", "word/document.xml"},
+            ".xlsx": {"[Content_Types].xml", "xl/workbook.xml"},
+        }[ext]
+        try:
+            names = validate_office_archive(data)
+        except (BadZipFile, OSError, ValueError):
+            return False
+        return required_entries.issubset(names)
+
+    if ext == ".xml":
+        try:
+            parse_xml(data)
+            return True
+        except (DefusedXmlException, ParseError, ValueError):
+            return False
 
     if ext in {".txt", ".csv"}:
         try:
@@ -339,6 +390,7 @@ def download(document_id: str, request: Request):
 
 
 app.include_router(create_router(DB_PATH, require_session))
+app.include_router(create_tax_knowledge_router(DB_PATH, require_session))
 
 
 app.include_router(create_unified_router(DB_PATH, require_session))

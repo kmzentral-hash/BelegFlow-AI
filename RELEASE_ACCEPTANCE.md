@@ -1,4 +1,6 @@
-﻿# BelegFlow AI - Release Acceptance
+﻿# BelegFlow AI – Historischer Release-Acceptance-Eintrag
+
+Dieser Bericht dokumentiert ausschließlich den unten genannten Stand v1.0.0-rc2 vom 05.12.2026. Er ist kein aktueller Abnahmenachweis für rc4 oder spätere Änderungen.
 
 Date: 2026-12-05
 Target: v1.0.0-rc2

@@ -2,10 +2,12 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from belegflow.main import app
+import belegflow.main as server
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,10 +69,11 @@ class FrontendTests(unittest.TestCase):
             "/ui/styles.css": "system-panel",
         }
 
-        with TestClient(
-            app,
-            base_url="http://127.0.0.1:8765",
-        ) as client:
+        with (
+            TemporaryDirectory(prefix="belegflow-static-test-") as directory,
+            patch.object(server, "DB_PATH", Path(directory) / "static-test.db"),
+            TestClient(server.app, base_url="http://127.0.0.1:8765") as client,
+        ):
             for path, marker in files.items():
                 with self.subTest(path=path):
                     response = client.get(path)

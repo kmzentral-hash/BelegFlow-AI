@@ -10,6 +10,7 @@ from .knowledge import (
     semantic_search,
 )
 from .ollama_client import CHAT_MODEL, request
+from .tax_knowledge import search_knowledge
 
 SYSTEM_PROMPT = """
 Du bist BelegFlow AI, ein spezialisierter
@@ -46,6 +47,35 @@ Verhaltensregeln:
 - Verweise bei verbindlichen Entscheidungen
   auf qualifizierte Steuerberater.
 """
+
+
+def find_reviewed_sources(db_path, password, question):
+    hits = search_knowledge(db_path, password, question[:600], limit=4)
+    sources = []
+    for hit in hits:
+        if hit["score"] >= 0.30:
+            sources.append({
+                **hit,
+                "knowledge_id": hit["source_id"],
+                "source_id": f"K{len(sources) + 1}",
+                "source_type": "tax_knowledge",
+            })
+
+    if not sources:
+        return (
+            "Keine passende, manuell freigegebene lokale Fachquelle vorhanden. "
+            "Es wird keine Antwort aus ungesichertem Modellwissen erzeugt.",
+            [],
+        )
+
+    lines = ["Passende Auszüge aus manuell freigegebenen lokalen Quellen:"]
+    for hit in sources:
+        lines.append(
+            f"[{hit['source_id']}] {hit['title']} (Quellenstand: {hit['reference_date']})\n"
+            f"{hit['excerpt']}"
+        )
+    lines.append("Rechtliche Aktualität nicht verifiziert. Keine individuelle Steuerberatung.")
+    return "\n\n".join(lines), sources
 
 
 def ask_model(question, context, mode):
@@ -215,6 +245,16 @@ def ask(db_path, password, question, mode="documents"):
                 "Zahlungsstatus, Einnahmen oder Betriebsausgaben."
             ),
             "calculation": financial_summary(db_path, password),
+        }
+
+    if mode == "expert":
+        answer, sources = find_reviewed_sources(db_path, password, question)
+        return {
+            "mode": mode,
+            "answer": answer,
+            "sources": sources,
+            "model": None,
+            "review_required": True,
         }
 
     sources: list[dict[str, object]] = []

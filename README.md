@@ -4,7 +4,10 @@ Intelligente Belegverarbeitung, Buchhaltungsvorbereitung und Dokumentenarchivier
 
 **Ein Open-Source-Tool von MausOrbit** · Tool 05 von 5
 
-## Entwicklungsstatus
+1. Python 3.13 (64 Bit) installieren. Administrative Rechte, Docker und Abonnements sind für BelegFlow nicht erforderlich.
+2. Quellcode auschecken oder die Quellcode-ZIP unter [Releases](https://github.com/kmzentral-hash/BelegFlow-AI/releases) vollständig entpacken.
+3. start.bat per Doppelklick ausführen. Beim ersten Start werden die gepinnten Python-Abhängigkeiten in einer projektlokalen Umgebung installiert. Dafür ist Internetzugriff auf PyPI nötig. Das Skript respektiert die PowerShell-Ausführungsrichtlinie.
+4. Eine neue verschlüsselte Ablage mit Testdaten einrichten und das Passwort sicher verwahren.
 
 **Release Candidate `v1.0.0-rc2`** – kein finales Produktivrelease.
 
@@ -93,7 +96,7 @@ Es werden keine Docker-Installation, keine Administratorrechte und kein Abonneme
 - Verteilung nur als Quellcode, ohne gebündelte Modellgewichte oder Python-Binärumgebung.
 - Konsolentitel, UI und Metadaten sind vollständig auf **MausOrbit** aktualisiert.
 
-## Dokumentation
+## Lokale Fachquellen
 
 - [Architektur](ARCHITECTURE.md)
 - [Roadmap](ROADMAP.md)
@@ -104,7 +107,9 @@ Es werden keine Docker-Installation, keine Administratorrechte und kein Abonneme
 - [Mitwirken](CONTRIBUTING.md)
 - [Drittanbieter-Hinweise](THIRD_PARTY_NOTICES.md)
 
-## Lizenz
+- Exportierte Dateien sind nicht automatisch verschlüsselt.
+- Die DATEV-Vorbereitung ist kein nachgewiesener DATEV-Import. BelegFlow ersetzt keine Steuer- oder Buchhaltungsberatung.
+- OCR und Beleganalyse wurden mit künstlichen Einzelbelegen geprüft. Das ist keine repräsentative Qualitäts- oder fachliche Abnahme. KI-Ergebnisse vor Verwendung prüfen.
 
 Der eigene Quellcode steht unter der MIT-Lizenz (siehe [LICENSE](LICENSE)). Drittanbieter-Software und KI-Modelle behalten ihre jeweiligen Lizenzen.
 

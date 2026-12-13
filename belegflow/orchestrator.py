@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .assistant import ask_model, financial_summary
+from .assistant import ask_model, financial_summary, find_reviewed_sources
 from .chat_memory import (
     build_context,
     create_session,
@@ -15,7 +15,6 @@ from .knowledge import (
     semantic_search,
 )
 from .ollama_client import CHAT_MODEL, request
-from .tax_knowledge import search_knowledge
 
 
 class Intent(BaseModel):
@@ -152,23 +151,6 @@ def retrieve_sources(db_path, password, query):
     return sources
 
 
-def append_expert_notice(intent, answer, sources):
-    if intent.mode == "expert":
-        if sources:
-            answer += (
-                "\n\nHinweis: Lokale Fachquellen wurden "
-                "bereitgestellt. Ihre aktuelle rechtliche "
-                "Gueltigkeit wurde nicht verifiziert."
-            )
-        else:
-            answer += (
-                "\n\nHinweis: Diese Antwort basiert auf "
-                "ungeprueftem Modellwissen. Es stehen keine "
-                "freigegebenen Fachquellen zur Verfuegung."
-            )
-    return answer
-
-
 def orchestrate(
     db_path,
     password,
@@ -222,33 +204,18 @@ def orchestrate(
     elif intent.mode == "clarify":
         answer = intent.clarification.strip() or "Bitte konkretisiere deine Anfrage."
 
+    elif intent.mode == "expert":
+        query = intent.search_query.strip() or question[:600]
+        answer, sources = find_reviewed_sources(db_path, password, query)
+
     else:
-        if intent.mode == "documents":
-            query = intent.search_query.strip()
+        query = intent.search_query.strip()
+        if not query:
+            raise ValueError("Missing document query")
 
-            if not query:
-                raise ValueError("Missing document query")
-
-            sources = retrieve_sources(db_path, password, query)
-
-        if intent.mode == "expert":
-            query = intent.search_query.strip() or question[:600]
-
-            hits = search_knowledge(db_path, password, query, limit=4)
-
-            for index, hit in enumerate(hits):
-                sources.append(
-                    {
-                        **hit,
-                        "knowledge_id": hit["source_id"],
-                        "source_id": f"K{index + 1}",
-                        "source_type": "tax_knowledge",
-                    }
-                )
-
-        if intent.mode == "documents" and not sources:
+        sources = retrieve_sources(db_path, password, query)
+        if not sources:
             answer = "Keine passenden indexierten Dokumente verfuegbar."
-
         else:
             contextual_question = json.dumps(
                 {
@@ -257,14 +224,7 @@ def orchestrate(
                 },
                 ensure_ascii=False,
             )
-
-            answer = ask_model(
-                contextual_question,
-                sources,
-                intent.mode,
-            )
-
-    answer = append_expert_notice(intent, answer, sources)
+            answer = ask_model(contextual_question, sources, intent.mode)
 
     save_turn(
         db_path,

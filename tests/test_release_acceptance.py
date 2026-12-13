@@ -1,4 +1,5 @@
-﻿import json
+import json
+import secrets
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,7 +26,7 @@ class ReleaseAcceptanceTests(unittest.TestCase):
 
         self.root = Path(self.temp.name)
         self.db = self.root / "synthetic.db"
-        self.password = "Synthetic-Acceptance-2026"
+        self.password = secrets.token_hex(24)
 
         initialize(self.db, self.password)
 
