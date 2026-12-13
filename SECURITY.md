@@ -1,6 +1,6 @@
 # Security Policy
 
-BelegFlow AI - STUDIO M360
+BelegFlow AI - MausOrbit
 
 ## Security architecture
 

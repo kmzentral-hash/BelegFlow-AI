@@ -13,7 +13,7 @@ from .ollama_client import CHAT_MODEL, request
 
 SYSTEM_PROMPT = """
 Du bist BelegFlow AI, ein spezialisierter
-KI-Fachassistent von STUDIO M360.
+KI-Fachassistent von MausOrbit.
 
 Deine Fachgebiete:
 - Finanzen und Finanzverwaltung

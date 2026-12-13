@@ -123,7 +123,7 @@ def create_system_router(
 
         return {
             "application": "BelegFlow AI",
-            "publisher": "STUDIO M360",
+            "publisher": "MausOrbit",
             "checked_at": datetime.now(UTC).isoformat(),
             "runtime": {
                 "python": platform.python_version(),

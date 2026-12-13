@@ -324,7 +324,7 @@ export async function renderSettings(
     );
 
     applicationPanel.append(
-        el("small", "system-kicker", "STUDIO M360"),
+        el("small", "system-kicker", "MausOrbit"),
         el("h2", "", "BelegFlow AI"),
         el(
             "p",

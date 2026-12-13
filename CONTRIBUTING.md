@@ -1,6 +1,6 @@
 # Contributing
 
-BelegFlow AI - STUDIO M360
+BelegFlow AI - MausOrbit
 
 Use isolated test environments and synthetic documents.
 

@@ -39,7 +39,7 @@ def main():
 
     tk.Label(
         frame,
-        text="STUDIO M360",
+        text="MausOrbit",
         fg="#EAB308",
         bg="#111318",
         font=("Segoe UI", 10, "bold"),

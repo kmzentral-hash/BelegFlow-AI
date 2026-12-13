@@ -197,7 +197,7 @@ def pdf_bytes(analytics):
         output,
         pagesize=A4,
         title="BelegFlow AI Finanzbericht",
-        author="STUDIO M360",
+        author="MausOrbit",
     )
 
     flow = analytics["cash_flow"]
